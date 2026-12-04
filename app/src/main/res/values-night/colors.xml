@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Тёмная тема: палитра иконки Wisp -->
+    <color name="bg">#0F0913</color>
+    <color name="surface">#1A1022</color>
+    <color name="surface2">#241530</color>
+    <color name="border">#2E1C3A</color>
+
+    <color name="text_primary">#F4EAF8</color>
+    <color name="text_secondary">#A793B4</color>
+    <color name="text_tertiary">#6F5D7C</color>
+
+    <color name="accent">#FF9CE9</color>
+    <color name="accent_soft">#FF9CE9</color>
+    <color name="on_accent">#220C2C</color>
+    <color name="danger">#FF6B8A</color>
+
+    <color name="warn">#FFB86B</color>
+    <color name="on_warn">#1B0F04</color>
+
+    <color name="pill_bg">#1FFF9CE9</color>
+    <color name="scrim">#A6060309</color>
+
+    <!-- Ползунки -->
+    <color name="slider_track">#2E1C3A</color>
+    <color name="slider_tick">#4A2E5A</color>
+    <color name="slider_halo">#26FF9CE9</color>
+
+    <color name="grad_start">#FFC7EC</color>
+    <color name="grad_mid">#FF9CE9</color>
+    <color name="grad_end">#B565D9</color>
+</resources>

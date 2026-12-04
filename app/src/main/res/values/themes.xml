@@ -1,18 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        Единая тема для обеих схем: цвета берутся из values/colors.xml
+        (светлая) и values-night/colors.xml (тёмная), поэтому дублировать
+        стили в values-night больше не нужно.
+    -->
     <style name="Base.Theme.Wisp" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/hydrangea_purple</item>
-        <item name="colorPrimaryVariant">@color/hydrangea_lilac</item>
-        <item name="colorOnPrimary">@android:color/white</item>
-        <item name="colorSecondary">@color/hydrangea_pink</item>
-        <item name="colorSecondaryVariant">@color/hydrangea_peach</item>
-        <item name="colorOnSecondary">@android:color/white</item>
-        <item name="android:windowBackground">@color/background</item>
-        <item name="colorSurface">@color/card_background</item>
+        <!-- Акцент = градиент логотипа -->
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/surface2</item>
+        <item name="colorOnPrimaryContainer">@color/text_primary</item>
+
+        <item name="colorSecondary">@color/accent_soft</item>
+        <item name="colorOnSecondary">@color/on_accent</item>
+        <item name="colorSecondaryContainer">@color/surface2</item>
+        <item name="colorOnSecondaryContainer">@color/text_primary</item>
+
+        <!-- Поверхности -->
+        <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/text_primary</item>
-    </style>
-    <style name="Theme.Wisp" parent="Base.Theme.Wisp">
-        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="colorSurfaceVariant">@color/surface2</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorSurfaceContainer">@color/surface</item>
+        <item name="colorSurfaceContainerLow">@color/surface</item>
+        <item name="colorSurfaceContainerHigh">@color/surface2</item>
+        <item name="colorSurfaceContainerHighest">@color/surface2</item>
+        <item name="colorSurfaceBright">@color/surface</item>
+        <item name="colorSurfaceDim">@color/bg</item>
+
+        <item name="colorOutline">@color/border</item>
+        <item name="colorOutlineVariant">@color/border</item>
+        <item name="colorError">@color/danger</item>
+        <item name="colorOnError">@android:color/white</item>
+
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">?attr/isLightTheme</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">?attr/isLightTheme</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Wisp.BottomSheet</item>
     </style>
+
+    <style name="Theme.Wisp" parent="Base.Theme.Wisp" />
+
+    <!-- Нижний лист меню конфига -->
+    <style name="ThemeOverlay.Wisp.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.Wisp.BottomSheet</item>
+    </style>
+
+    <style name="Widget.Wisp.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/surface</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+    </style>
+
+    <!-- Классический круглый бегунок вместо экспрессивной плашки Material 3 -->
+    <style name="Widget.Wisp.Slider" parent="Widget.MaterialComponents.Slider">
+        <item name="thumbColor">@color/accent</item>
+        <item name="thumbRadius">9dp</item>
+        <item name="thumbWidth">20dp</item>
+        <item name="thumbHeight">20dp</item>
+        <item name="thumbTrackGapSize">0dp</item>
+        <item name="thumbElevation">0dp</item>
+        <item name="haloColor">@color/slider_halo</item>
+        <item name="haloRadius">16dp</item>
+        <item name="trackColorActive">@color/accent</item>
+        <item name="trackColorInactive">@color/slider_track</item>
+        <item name="trackHeight">5dp</item>
+        <item name="trackInsideCornerSize">2.5dp</item>
+        <item name="trackStopIndicatorSize">0dp</item>
+        <item name="tickColorActive">@color/on_accent</item>
+        <item name="tickColorInactive">@color/slider_tick</item>
+        <item name="tickRadiusActive">2dp</item>
+        <item name="tickRadiusInactive">2dp</item>
+        <item name="tickVisible">false</item>
+    </style>
+
+    <!-- Окно кастомного диалога: прозрачный фон, карточку рисует layout -->
+    <style name="Theme.Wisp.Dialog" parent="Theme.AppCompat.DayNight.Dialog">        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:backgroundDimAmount">0.66</item>
+        <item name="android:windowMinWidthMajor">92%</item>
+        <item name="android:windowMinWidthMinor">92%</item>
+    </style>
+
 </resources>

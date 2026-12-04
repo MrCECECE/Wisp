@@ -29,18 +29,62 @@ class ForegroundUpdateManager(
     /** Текущая версия в виде сравнимого числа: major*1_000_000 + minor*1_000 + patch */
     private val currentVersion: Long = parseVersion(currentVersionName)
 
-    private companion object {
-        private const val CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000
+    companion object {
         private const val KEY_LAST_SUCCESS = "last_success_time"
         private const val KEY_HAS_PENDING = "has_pending_update"
         private const val KEY_TAG = "update_tag"
         private const val KEY_URL = "update_url"
         private const val KEY_CHANGELOG = "update_changelog"
+        private const val KEY_CHECK_INTERVAL = "check_interval_ms"
 
         // Новый ключ с Long-значением. Старый ключ "pending_version_code" хранил Int —
         // чтение Long под тем же именем вызвало бы ClassCastException у обновившихся пользователей.
         private const val KEY_PENDING_VERSION = "pending_version_long"
         private const val LEGACY_KEY_PENDING_VERSION_CODE = "pending_version_code"
+
+        private const val MIN_CHECK_INTERVAL_MS = 15L * 60 * 1000
+
+        /** По умолчанию проверяем обновления приложения раз в сутки. */
+        const val DEFAULT_CHECK_INTERVAL_MS: Long = 24L * 60 * 60 * 1000
+
+        fun getCheckIntervalMs(context: Context): Long =
+            context.getSharedPreferences("update_prefs", Context.MODE_PRIVATE)
+                .getLong(KEY_CHECK_INTERVAL, DEFAULT_CHECK_INTERVAL_MS)
+                .coerceAtLeast(MIN_CHECK_INTERVAL_MS)
+
+        fun setCheckIntervalMs(context: Context, intervalMs: Long) {
+            context.getSharedPreferences("update_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putLong(KEY_CHECK_INTERVAL, intervalMs.coerceAtLeast(MIN_CHECK_INTERVAL_MS))
+                .apply()
+        }
+
+        /** Разрешена ли установка APK из неизвестных источников. */
+        fun canInstallPackages(context: Context): Boolean =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.packageManager.canRequestPackageInstalls()
+            } else {
+                @Suppress("DEPRECATION")
+                Settings.Secure.getInt(
+                    context.contentResolver,
+                    Settings.Secure.INSTALL_NON_MARKET_APPS,
+                    0
+                ) == 1
+            }
+
+        /** Открывает системный экран разрешения установки для этого приложения. */
+        fun openInstallPermissionSettings(context: Context) {
+            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:${context.packageName}")
+                )
+            } else {
+                Intent(Settings.ACTION_SECURITY_SETTINGS)
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        }
     }
 
     private val client = HttpClient.client
@@ -49,6 +93,8 @@ class ForegroundUpdateManager(
 
     fun checkForUpdate(
         scope: CoroutineScope,
+        force: Boolean = false,
+        onDone: ((updateFound: Boolean) -> Unit)? = null,
         onResult: (tag: String, url: String, changelog: String) -> Unit
     ) {
         if (prefs.getBoolean(KEY_HAS_PENDING, false)) {
@@ -58,6 +104,7 @@ class ForegroundUpdateManager(
             val pendingVersion = prefs.getLong(KEY_PENDING_VERSION, 0L)
             if (tag.isNotEmpty() && url.isNotEmpty() && pendingVersion > currentVersion) {
                 onResult(tag, url, changelog)
+                onDone?.invoke(true)
                 return
             }
             // Невалидный pending — чистим и всё равно проверяем сеть ниже
@@ -65,21 +112,23 @@ class ForegroundUpdateManager(
         }
 
         val lastCheck = prefs.getLong(KEY_LAST_SUCCESS, 0L)
-        if (System.currentTimeMillis() - lastCheck < CHECK_INTERVAL_MS) return
+        if (!force && System.currentTimeMillis() - lastCheck < getCheckIntervalMs(context)) return
 
         scope.launch(Dispatchers.IO) {
+            var updateFound = false
             try {
                 val request = Request.Builder()
                     .url("https://api.github.com/repos/$owner/$repo/releases/latest")
                     .addHeader("Accept", "application/vnd.github.v3+json")
                     .build()
                 client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) return@launch
-                    val bodyString = response.body?.string() ?: return@launch
+                    if (!response.isSuccessful) return@use
+                    val bodyString = response.body?.string().orEmpty()
+                    if (bodyString.isEmpty()) return@use
                     val json = JSONObject(bodyString)
                     val tagName = json.optString("tag_name", "")
                     val downloadUrl = findApkAsset(json.optJSONArray("assets"))
-                    if (tagName.isEmpty() || downloadUrl == null) return@launch
+                    if (tagName.isEmpty() || downloadUrl == null) return@use
 
                     val changelog = json.optString("body", "").ifBlank { "Исправления и улучшения" }
                     val newVersion = parseVersion(tagName)
@@ -94,6 +143,7 @@ class ForegroundUpdateManager(
                             .putString(KEY_CHANGELOG, changelog)
                             .putLong(KEY_PENDING_VERSION, newVersion)
                             .apply()
+                        updateFound = true
                         withContext(Dispatchers.Main) {
                             onResult(tagName, downloadUrl, changelog)
                         }
@@ -103,6 +153,10 @@ class ForegroundUpdateManager(
                 throw e
             } catch (e: Exception) {
                 e.printStackTrace()
+            } finally {
+                if (!updateFound && onDone != null && isActive) {
+                    withContext(Dispatchers.Main) { onDone(false) }
+                }
             }
         }
     }
@@ -184,14 +238,8 @@ class ForegroundUpdateManager(
      * "установка из неизвестных источников" (открыт экран настроек)
      */
     fun installApk(file: File): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            !context.packageManager.canRequestPackageInstalls()
-        ) {
-            val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
-                data = Uri.parse("package:${context.packageName}")
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-            context.startActivity(intent)
+        if (!canInstallPackages(context)) {
+            openInstallPermissionSettings(context)
             return false
         }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)

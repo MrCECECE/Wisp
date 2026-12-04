@@ -1,5 +1,6 @@
 package com.wisp.utils
 
+import android.util.Base64
 import org.json.JSONTokener
 import java.util.LinkedHashSet
 
@@ -91,8 +92,30 @@ object HtmlParser {
     }
 
     fun extractVpnUrls(text: String): List<String> {
+        // В обычном тексте/HTML ссылки ищем сразу.
+        if (text.contains("://")) {
+            val direct = collectUrls(prepare(text))
+            if (direct.isNotEmpty()) return direct
+        }
+
+        // Часть источников отдаёт подписку в base64 — декодируем и пробуем снова.
+        val decoded = decodeBase64(text) ?: return emptyList()
+        return collectUrls(prepare(decoded))
+    }
+
+    /**
+     * Для 10–15 МБ файлов каждая лишняя копия строки заметна, поэтому
+     * нормализацию запускаем только если в тексте есть HTML или эскейпы.
+     */
+    private fun prepare(text: String): String = when {
+        text.indexOf('<') >= 0 -> normalizeContent(text)
+        text.indexOf('\\') >= 0 -> decodeEscapes(text)
+        else -> text
+    }
+
+    private fun collectUrls(text: String): List<String> {
         val urls = LinkedHashSet<String>()
-        for (match in URL_REGEX.findAll(normalizeContent(text))) {
+        for (match in URL_REGEX.findAll(text)) {
             var clean = match.value.trimEnd(*TRAILING_JUNK)
             clean = clean
                 .replace("&amp;", "&")
@@ -103,5 +126,20 @@ object HtmlParser {
             urls.add(clean)
         }
         return urls.toList()
+    }
+
+    /**
+     * Декодирует base64-подписку. Возвращает null, если текст не похож на base64,
+     * чтобы не тратить время на обычные списки ссылок и HTML.
+     */
+    private fun decodeBase64(raw: String): String? {
+        val compact = raw.filterNot { it.isWhitespace() }
+        if (compact.length < 64) return null
+        if (!compact.all { it.isLetterOrDigit() || it == '+' || it == '/' || it == '=' }) return null
+        return try {
+            String(Base64.decode(compact, Base64.DEFAULT), Charsets.UTF_8)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
     }
 }

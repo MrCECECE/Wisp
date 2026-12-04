@@ -1,14 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="hydrangea_pink">#FF8DA1</color>
-    <color name="hydrangea_peach">#FFC2BA</color>
-    <color name="hydrangea_lilac">#FF9CE9</color>
-    <color name="hydrangea_purple">#AD56C4</color>
-    <color name="background">#FDF6F8</color>
-    <color name="card_background">#FFFFFF</color>
-    <color name="text_primary">#212121</color>
-    <color name="text_secondary">#757575</color>
-    <color name="accent">@color/hydrangea_purple</color>
-    <color name="icon_tint">@color/hydrangea_purple</color>
-    <color name="divider">#E0E0E0</color>
+    <!-- Светлая тема. Тёмные значения — в values-night/colors.xml -->
+    <color name="bg">#FBF6FC</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface2">#F3EAF7</color>
+    <color name="border">#E7DAEE</color>
+
+    <color name="text_primary">#1C1023</color>
+    <color name="text_secondary">#6F5D7C</color>
+    <color name="text_tertiary">#9C8CA8</color>
+
+    <color name="accent">#AD56C4</color>
+    <color name="accent_soft">#FF9CE9</color>
+    <color name="on_accent">#220C2C</color>
+    <color name="danger">#D93A5C</color>
+
+    <color name="warn">#F5A623</color>
+    <color name="on_warn">#2A1700</color>
+
+    <color name="pill_bg">#1AAD56C4</color>
+    <color name="scrim">#A6060309</color>
+
+    <!-- Ползунки -->
+    <color name="slider_track">#EDE1F3</color>
+    <color name="slider_tick">#CDB8DA</color>
+    <color name="slider_halo">#1FAD56C4</color>
+
+    <!-- Градиент логотипа: одинаковый в обеих темах -->
+    <color name="grad_start">#FFC7EC</color>
+    <color name="grad_mid">#FF9CE9</color>
+    <color name="grad_end">#B565D9</color>
 </resources>

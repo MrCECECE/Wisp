@@ -60,7 +60,11 @@ class SubscriptionFetcher(private val client: OkHttpClient) {
     }
 
     companion object {
-        const val MAX_BODY_BYTES: Long = 5 * 1024 * 1024
+        /**
+         * Некоторые публичные подписки отдают 10–15 МБ текста.
+         * 16 МБ покрывает самые крупные источники из списка.
+         */
+        const val MAX_BODY_BYTES: Long = 16 * 1024 * 1024
 
         /**
          * Ссылка на файл в веб-интерфейсе GitHub отдаёт HTML-страницу,

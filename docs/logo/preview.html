@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Wisp — финальный выбор</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 36px 56px;
+    background: #0B0710; color: #EADCF2;
+    font: 14px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  h1 { font-size: 21px; font-weight: 600; margin: 0 0 4px; letter-spacing: -.3px; }
+  h2 {
+    font-size: 12px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase;
+    color: #7E6A8C; margin: 40px 0 14px;
+  }
+  .sub { color: #9B86A8; font-size: 13px; max-width: 760px; }
+  .grid { display: flex; gap: 18px; flex-wrap: wrap; }
+  .card {
+    background: #130C19; border: 1px solid #2A1B35; border-radius: 18px;
+    padding: 16px; width: 250px;
+  }
+  .label { font-weight: 600; color: #FFB8EE; font-size: 13px; margin-bottom: 12px; }
+  .hero { display: flex; justify-content: center; margin-bottom: 14px; }
+  .hero svg { border-radius: 26%; display: block; }
+  .masks { display: flex; gap: 8px; align-items: center; }
+  .m { width: 64px; height: 64px; overflow: hidden; flex: 0 0 auto; background: #0B0710; }
+  .m svg { display: block; width: 100%; height: 100%; }
+  .circle { border-radius: 50%; }
+  .squircle { border-radius: 26%; }
+  .square { border-radius: 14%; }
+  .sizes {
+    display: flex; gap: 10px; align-items: flex-end;
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid #251730;
+  }
+  .s48 { width: 48px; height: 48px; }
+  .s32 { width: 32px; height: 32px; }
+  .s24 { width: 24px; height: 24px; }
+  .note { color: #8C7898; font-size: 12px; margin-top: 12px; min-height: 36px; }
+  .dock {
+    display: flex; gap: 18px; align-items: center; width: max-content;
+    padding: 16px 22px; background: #150E1C; border: 1px solid #2A1B35; border-radius: 18px;
+  }
+  .dock .m { width: 56px; height: 56px; }
+  .mono { display: flex; gap: 14px; }
+  .mono .m { width: 72px; height: 72px; }
+  .mono .dark { background: #140A19; }
+  .mono .light { background: #FDF6F8; }
+  .swatches { display: flex; gap: 8px; margin-top: 10px; }
+  .sw { width: 26px; height: 26px; border-radius: 7px; border: 1px solid #3A2745; }
+  .hint { color: #6F5D7C; font-size: 12px; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="plate" cx="0.26" cy="0.16" r="0.98">
+      <stop offset="0" stop-color="#4A2260"/>
+      <stop offset="0.55" stop-color="#25122F"/>
+      <stop offset="1" stop-color="#120917"/>
+    </radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0.55" y2="0.6">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.07"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="w1" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#FFD9F3"/>
+      <stop offset="0.55" stop-color="#FF9CE9"/>
+      <stop offset="1" stop-color="#B565D9"/>
+    </linearGradient>
+    <linearGradient id="w2" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#FFE3D2"/>
+      <stop offset="0.55" stop-color="#FF8DA1"/>
+      <stop offset="1" stop-color="#AD56C4"/>
+    </linearGradient>
+    <path id="W" d="M32.5 40 L43.5 68 L54 49 L64.5 68 L75.5 40"/>
+  </defs>
+</svg>
+
+<h1>Wisp — финальный выбор</h1>
+<p class="sub">
+  Одинаковая W, одинаковая толщина штриха 10. Разница только в градиенте.
+  Ниже — три маски (круг, скверкл, квадрат) и реальные 48 / 32 / 24 px.
+</p>
+
+<h2>Два финалиста</h2>
+<div class="grid">
+
+  <div class="card">
+    <div class="label">A1 · холодный</div>
+    <div class="hero">
+      <svg viewBox="0 0 108 108" width="180" height="180">
+        <rect width="108" height="108" fill="url(#plate)"/>
+        <rect width="108" height="108" fill="url(#sheen)"/>
+        <use href="#W" fill="none" stroke="url(#w1)" stroke-width="10"
+             stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="masks">
+      <div class="m circle"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><rect width="108" height="108" fill="url(#sheen)"/><use href="#W" fill="none" stroke="url(#w1)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="m squircle"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><rect width="108" height="108" fill="url(#sheen)"/><use href="#W" fill="none" stroke="url(#w1)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="m square"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><rect width="108" height="108" fill="url(#sheen)"/><use href="#W" fill="none" stroke="url(#w1)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+    <div class="sizes">
+      <div class="m circle s48"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><use href="#W" fill="none" stroke="url(#w1)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="m squircle s32"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><use href="#W" fill="none" stroke="url(#w1)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="m circle s24"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><use href="#W" fill="none" stroke="url(#w1)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+    <div class="note">#FFD9F3 → #FF9CE9 → #B565D9. Совпадает с фиолетовым accent приложения.</div>
+    <div class="swatches">
+      <div class="sw" style="background:#FFD9F3"></div>
+      <div class="sw" style="background:#FF9CE9"></div>
+      <div class="sw" style="background:#B565D9"></div>
+      <div class="sw" style="background:#4A2260"></div>
+      <div class="sw" style="background:#120917"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">A2 · тёплый</div>
+    <div class="hero">
+      <svg viewBox="0 0 108 108" width="180" height="180">
+        <rect width="108" height="108" fill="url(#plate)"/>
+        <rect width="108" height="108" fill="url(#sheen)"/>
+        <use href="#W" fill="none" stroke="url(#w2)" stroke-width="10"
+             stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="masks">
+      <div class="m circle"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><rect width="108" height="108" fill="url(#sheen)"/><use href="#W" fill="none" stroke="url(#w2)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="m squircle"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><rect width="108" height="108" fill="url(#sheen)"/><use href="#W" fill="none" stroke="url(#w2)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="m square"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><rect width="108" height="108" fill="url(#sheen)"/><use href="#W" fill="none" stroke="url(#w2)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+    <div class="sizes">
+      <div class="m circle s48"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><use href="#W" fill="none" stroke="url(#w2)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="m squircle s32"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><use href="#W" fill="none" stroke="url(#w2)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="m circle s24"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><use href="#W" fill="none" stroke="url(#w2)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+    <div class="note">#FFE3D2 → #FF8DA1 → #AD56C4. Теплее и контрастнее, ближе к розовому secondary.</div>
+    <div class="swatches">
+      <div class="sw" style="background:#FFE3D2"></div>
+      <div class="sw" style="background:#FF8DA1"></div>
+      <div class="sw" style="background:#AD56C4"></div>
+      <div class="sw" style="background:#4A2260"></div>
+      <div class="sw" style="background:#120917"></div>
+    </div>
+  </div>
+
+</div>
+
+<h2>Monochrome — Android 13+</h2>
+<div class="mono">
+  <div class="m circle dark">
+    <svg viewBox="0 0 108 108"><use href="#W" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="m circle light">
+    <svg viewBox="0 0 108 108"><use href="#W" fill="none" stroke="#1A0D22" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+</div>
+<div class="hint">Слой без градиента: система сама тонирует его под обои.</div>
+
+<h2>Рядом друг с другом</h2>
+<div class="dock">
+  <div class="m squircle"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><use href="#W" fill="none" stroke="url(#w1)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="m circle"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><use href="#W" fill="none" stroke="url(#w2)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="m squircle"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><use href="#W" fill="none" stroke="url(#w1)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="m circle"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><use href="#W" fill="none" stroke="url(#w2)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="m squircle"><svg viewBox="0 0 108 108"><rect width="108" height="108" fill="url(#plate)"/><use href="#W" fill="none" stroke="url(#w1)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+</div>
+<div class="hint">A1 · A2 · A1 · A2 · A1 — на глаз разница только в температуре.</div>
+
+</body>
+</html>

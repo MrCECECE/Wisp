@@ -1,12 +1,52 @@
 {
   "defaults": [
-    {
-      "name": "WHITE-CIDR-RU-all",
-      "url": "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/refs/heads/main/WHITE-CIDR-RU-all.txt"
-    },
-    {
-      "name": "vless_universal",
-      "url": "https://raw.githubusercontent.com/zieng2/wl/refs/heads/main/vless_universal.txt"
-    }
+    { "name": "WL • igareck White CIDR", "url": "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/refs/heads/main/WHITE-CIDR-RU-all.txt" },
+    { "name": "WL • igareck Reality Mobile", "url": "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/refs/heads/main/Vless-Reality-White-Lists-Rus-Mobile.txt" },
+    { "name": "BL • igareck VLESS RUS", "url": "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/refs/heads/main/BLACK_VLESS_RUS.txt" },
+    { "name": "WL • zieng2 Universal", "url": "https://raw.githubusercontent.com/zieng2/wl/refs/heads/main/vless_universal.txt" },
+    { "name": "WL • rjsxrd All", "url": "https://raw.githubusercontent.com/whoahaow/rjsxrd/refs/heads/main/githubmirror/bypass/bypass-all.txt" },
+    { "name": "WL • rjsxrd #1", "url": "https://raw.githubusercontent.com/whoahaow/rjsxrd/refs/heads/main/githubmirror/bypass/bypass-1.txt" },
+    { "name": "WL • RKP", "url": "https://raw.githubusercontent.com/RKPchannel/RKP_bypass_configs/refs/heads/main/whitelist.txt" },
+    { "name": "BL • RKP", "url": "https://raw.githubusercontent.com/RKPchannel/RKP_bypass_configs/refs/heads/main/blacklist.txt" },
+    { "name": "WL • Rabbit", "url": "https://raw.githubusercontent.com/MrRabbitson/RabbitProxyZ-proxy-list/refs/heads/main/whitelists.txt" },
+    { "name": "WL • MyAppVPN All", "url": "https://raw.githubusercontent.com/indelingDanil/MyAppVPN-subs/output/all.txt" },
+    { "name": "WL • MyAppVPN Reality", "url": "https://raw.githubusercontent.com/indelingDanil/MyAppVPN-subs/output/reality.txt" },
+    { "name": "WL • MegaVPN RU", "url": "https://raw.githubusercontent.com/Andrejewild/vless-free-keys-russia/main/sub.txt" },
+    { "name": "WL • FLAT447 White", "url": "https://raw.githubusercontent.com/FLAT447/v2ray-lists/refs/heads/main/WHITE_FULL.txt" },
+    { "name": "BL • FLAT447 Black", "url": "https://raw.githubusercontent.com/FLAT447/v2ray-lists/refs/heads/main/BLACK_FULL.txt" },
+    { "name": "WL • VLESS PO GRIBI", "url": "https://raw.githubusercontent.com/hiztin/VLESS-PO-GRIBI/main/deploy/subscriptions/1.txt" },
+    { "name": "WL • Anti-RKN 26.1", "url": "https://raw.githubusercontent.com/Hidashimora/free-vpn-anti-rkn/main/configs/26.1.txt" },
+    { "name": "WL • Anti-RKN 14.2", "url": "https://raw.githubusercontent.com/Hidashimora/free-vpn-anti-rkn/main/configs/14.2.txt" },
+    { "name": "WL • MyDan", "url": "https://gbr.mydan.online/configs" },
+    { "name": "WL • Etoneya", "url": "https://etoneya.su/whitelist" },
+    { "name": "WL • VAL41K", "url": "https://codeberg.org/VALCHIK/bypass-rkn-blocks/raw/branch/main/configs/obhod_WL" },
+    { "name": "BL • VAL41K", "url": "https://codeberg.org/VALCHIK/bypass-rkn-blocks/raw/branch/main/configs/obhod_BL" },
+    { "name": "WL • Kizyak Beta8", "url": "https://raw.githubusercontent.com/Maskkost93/kizyak-vpn-4.0/main/kizyakbeta8.txt" },
+    { "name": "WL • Kizyak RU", "url": "https://raw.githubusercontent.com/Maskkost93/kizyak-vpn-4.0/main/kizyaktestru.txt" },
+
+    { "name": "Kort0881 • VLESS", "url": "https://raw.githubusercontent.com/kort0881/vpn-vless-configs-russia/main/output/vless.txt" },
+    { "name": "OpenRay • All", "url": "https://raw.githubusercontent.com/sakha1370/OpenRay/refs/heads/main/output/all_valid_proxies.txt" },
+    { "name": "Goida • 26", "url": "https://raw.githubusercontent.com/aneek0/goida-vpn-configs/refs/heads/main/githubmirror/26.txt" },
+    { "name": "4Diana • All", "url": "https://raw.githubusercontent.com/EEvanescence/4Diana/main/AllConfigsSub.txt" },
+    { "name": "Proxy Minging", "url": "https://raw.githubusercontent.com/yitong2333/proxy-minging/refs/heads/main/v2ray.txt" },
+    { "name": "Morpheus • Reality", "url": "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/reality.txt" },
+    { "name": "V2rayCollector • Mix", "url": "https://raw.githubusercontent.com/MhdiTaheri/V2rayCollector/main/sub/mix" },
+    { "name": "Radikal • Verified", "url": "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt" },
+    { "name": "MatinGhanbari", "url": "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/super-sub.txt" },
+    { "name": "Ermaozi", "url": "https://raw.githubusercontent.com/ermaozi/get_subscribe/main/subscribe/v2ray.txt" },
+    { "name": "NoMoreWalls", "url": "https://raw.githubusercontent.com/peasoft/NoMoreWalls/master/list.txt" },
+    { "name": "Milad Tahanian", "url": "https://raw.githubusercontent.com/miladtahanian/V2RayCFGDumper/refs/heads/main/sub.txt" },
+    { "name": "AutoVPN • V2", "url": "https://raw.githubusercontent.com/acymz/AutoVPN/refs/heads/main/data/V2.txt" },
+    { "name": "Pawdroid", "url": "https://raw.githubusercontent.com/Pawdroid/Free-servers/main/sub" },
+    { "name": "Roosterkid", "url": "https://raw.githubusercontent.com/roosterkid/openproxylist/main/V2RAY_RAW.txt" },
+    { "name": "Patterniha", "url": "https://raw.githubusercontent.com/patterniha/Free-Configs/main/configs.txt" },
+    { "name": "WhiteDNS • iampedii", "url": "https://raw.githubusercontent.com/iampedii/whitedns-sub/refs/heads/main/base64.txt" },
+    { "name": "Mahdibland • Eternity", "url": "https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.txt" },
+    { "name": "Ripaojiedian", "url": "https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub" },
+    { "name": "NodesRadar", "url": "https://radarhub.top/v2ray.txt" },
+    { "name": "Rabbit • Big", "url": "https://raw.githubusercontent.com/MrRabbitson/RabbitProxyZ-proxy-list/refs/heads/main/sub.txt" },
+    { "name": "Xiaoji235 • Big", "url": "https://cdn.jsdelivr.net/gh/xiaoji235/airport-free/v2ray.txt" },
+    { "name": "Morpheus • VLESS Big", "url": "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/vless.txt" },
+    { "name": "Au1rxx • Base64", "url": "https://github.com/Au1rxx/free-vpn-subscriptions/raw/main/output/v2ray-base64.txt" }
   ]
 }

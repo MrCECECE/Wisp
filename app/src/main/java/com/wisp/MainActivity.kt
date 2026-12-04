@@ -1,9 +1,11 @@
 package com.wisp
 
+import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -12,9 +14,9 @@ import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -25,7 +27,12 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.wisp.model.ConfigItem
 import com.wisp.network.HttpClient
 import com.wisp.network.InternetChecker
@@ -36,22 +43,34 @@ import com.wisp.update.ForegroundUpdateManager
 import com.wisp.utils.DateUtils
 import com.wisp.utils.HtmlParser
 import com.wisp.utils.ThemeManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
-    private lateinit var btnDone: Button
-    private lateinit var btnClose: Button
-    private lateinit var btnThemeLight: Button
-    private lateinit var btnThemeSystem: Button
-    private lateinit var btnThemeDark: Button
+    private lateinit var btnDone: View
+    private lateinit var btnClose: View
+    private lateinit var btnThemeLight: ImageButton
+    private lateinit var btnThemeSystem: ImageButton
+    private lateinit var btnThemeDark: ImageButton
     private lateinit var listContainer: LinearLayout
-    private lateinit var btnAdd: Button
+    private lateinit var listScroll: View
+    private lateinit var emptyState: View
+    private lateinit var contentArea: View
+    private lateinit var btnAdd: View
     private lateinit var webViewButtons: LinearLayout
-    private lateinit var btnSettings: Button
+    private lateinit var wvTopBar: View
+    private lateinit var tvWvUrl: TextView
+    private lateinit var btnWvTopClose: View
+    private lateinit var btnWvRefresh: View
+    private lateinit var btnSettings: View
     private lateinit var bannerOldVersion: TextView
 
     companion object {
@@ -65,6 +84,14 @@ class MainActivity : AppCompatActivity() {
          */
         private const val EXTRACT_PAGE_JS =
             "(function(){var p=[];document.querySelectorAll('pre,code,textarea').forEach(function(e){p.push(e.value!==undefined?e.value:e.textContent);});if(p.length===0&&document.body){p.push(document.body.innerText);}return p.join('\\n');})()"
+
+        /**
+         * При полусотне источников качать все каждые 15 минут — это десятки
+         * мегабайт трафика. За цикл обновляем порцию самых старых подписок,
+         * поэтому каждая всё равно обновляется, но без перегрузки сети.
+         */
+        private const val REFRESH_BATCH = 6
+        private const val REFRESH_CONCURRENCY = 3
     }
 
     private lateinit var updateManager: ForegroundUpdateManager
@@ -88,9 +115,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        themeManager.applySavedTheme()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        setupEdgeToEdge()
 
         initViews()
         setupThemeButtons()
@@ -114,6 +141,18 @@ class MainActivity : AppCompatActivity() {
         loadConfigs()
     }
 
+    private fun setupEdgeToEdge() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val root = findViewById<View>(R.id.root)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+    }
+
     private fun initViews() {
         webView = findViewById(R.id.webView)
         btnDone = findViewById(R.id.btnDone)
@@ -122,8 +161,15 @@ class MainActivity : AppCompatActivity() {
         btnThemeSystem = findViewById(R.id.btnThemeSystem)
         btnThemeDark = findViewById(R.id.btnThemeDark)
         listContainer = findViewById(R.id.listContainer)
+        listScroll = findViewById(R.id.listScroll)
+        emptyState = findViewById(R.id.emptyState)
+        contentArea = findViewById(R.id.contentArea)
         btnAdd = findViewById(R.id.btnAdd)
         webViewButtons = findViewById(R.id.webViewButtons)
+        wvTopBar = findViewById(R.id.wvTopBar)
+        tvWvUrl = findViewById(R.id.tvWvUrl)
+        btnWvTopClose = findViewById(R.id.btnWvTopClose)
+        btnWvRefresh = findViewById(R.id.btnWvRefresh)
         btnSettings = findViewById(R.id.btnSettings)
         bannerOldVersion = findViewById(R.id.bannerOldVersion)
     }
@@ -137,9 +183,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateThemeButtons(mode: Int) {
-        btnThemeLight.alpha = if (mode == AppCompatDelegate.MODE_NIGHT_NO) 1f else 0.5f
-        btnThemeSystem.alpha = if (mode == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) 1f else 0.5f
-        btnThemeDark.alpha = if (mode == AppCompatDelegate.MODE_NIGHT_YES) 1f else 0.5f
+        val buttons = listOf(
+            btnThemeLight to AppCompatDelegate.MODE_NIGHT_NO,
+            btnThemeSystem to AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
+            btnThemeDark to AppCompatDelegate.MODE_NIGHT_YES
+        )
+        val activeColor = ContextCompat.getColor(this, R.color.accent)
+        val idleColor = ContextCompat.getColor(this, R.color.text_tertiary)
+        buttons.forEach { (button, buttonMode) ->
+            val selected = mode == buttonMode
+            button.setBackgroundResource(if (selected) R.drawable.bg_segment_thumb else 0)
+            button.imageTintList =
+                ColorStateList.valueOf(if (selected) activeColor else idleColor)
+        }
     }
 
     private fun applyAppTheme(mode: Int) {
@@ -176,22 +232,34 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAddDialog() {
-        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_add_config, null)
+        val dialog = Dialog(this, R.style.Theme_Wisp_Dialog)
+        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_form, null)
+        dialog.setContentView(dialogView)
+
+        dialogView.findViewById<TextView>(R.id.tvDialogTitle).text = "Новая конфигурация"
+        dialogView.findViewById<TextView>(R.id.btnConfirm).text = "Добавить"
         val etName = dialogView.findViewById<EditText>(R.id.editTextName)
         val etUrl = dialogView.findViewById<EditText>(R.id.editTextUrl)
-        AlertDialog.Builder(this)
-            .setTitle("Добавить конфигурацию")
-            .setView(dialogView)
-            .setPositiveButton("OK") { _, _ ->
-                val url = etUrl.text.toString().trim()
-                var name = etName.text.toString().trim()
-                if (url.isNotEmpty()) {
-                    if (name.isEmpty()) name = generateConfigName()
-                    addConfig(name, url)
-                } else Toast.makeText(this, "Введите ссылку", Toast.LENGTH_SHORT).show()
+
+        dialogView.findViewById<View>(R.id.btnCancel).setOnClickListener { dialog.dismiss() }
+        dialogView.findViewById<View>(R.id.btnConfirm).setOnClickListener {
+            val url = etUrl.text.toString().trim()
+            var name = etName.text.toString().trim()
+            if (url.isEmpty()) {
+                Toast.makeText(this, "Введите ссылку", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
-            .setNegativeButton("Отмена", null)
-            .show()
+            if (name.isEmpty()) name = generateConfigName()
+            addConfig(name, url)
+            dialog.dismiss()
+        }
+
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.92f).toInt(),
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+        etUrl.requestFocus()
     }
 
     private fun addConfig(name: String, url: String) {
@@ -199,6 +267,7 @@ class MainActivity : AppCompatActivity() {
         configs.add(config)
         configRepository.saveConfigs(configs)
         renderConfig(config)
+        updateEmptyState()
     }
 
     private fun generateConfigName(): String {
@@ -209,9 +278,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderConfig(config: ConfigItem) {
         val view = LayoutInflater.from(this).inflate(R.layout.item_config, listContainer, false)
+        val relative = config.lastUpdate?.let { DateUtils.getRelativeTime(it) }.orEmpty()
         view.findViewById<TextView>(R.id.tvName).text = config.name
-        view.findViewById<TextView>(R.id.tvDate).text = config.lastUpdate?.let { "Обновлено: ${DateUtils.formatDate(it)}" } ?: "Не обновлено"
-        view.findViewById<TextView>(R.id.tvRelativeTime).text = config.lastUpdate?.let { DateUtils.getRelativeTime(it) } ?: ""
+        view.findViewById<TextView>(R.id.tvDate).text =
+            config.lastUpdate?.let { DateUtils.formatDate(it) } ?: "Не обновлено"
+        view.findViewById<TextView>(R.id.tvRelativeTime).text = relative
+        view.findViewById<TextView>(R.id.tvRelativeTime).visibility =
+            if (relative.isBlank()) View.GONE else View.VISIBLE
         view.tag = config
         view.findViewById<ImageButton>(R.id.btnRefreshDirect).setOnClickListener { openInWebView(config, view, false) }
         view.findViewById<ImageButton>(R.id.btnRefreshProxy).setOnClickListener { openInWebView(config, view, true) }
@@ -221,9 +294,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun copyUrlsToClipboard(config: ConfigItem) {
-        if (config.rawContent != null) {
+        // После перезапуска rawContent не держим в памяти — читаем файл-кэш.
+        val raw = config.rawContent ?: configRepository.getRawContent(config.url)
+        if (!raw.isNullOrBlank()) {
             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(ClipData.newPlainText("vpn_urls", config.rawContent))
+            clipboard.setPrimaryClip(ClipData.newPlainText("vpn_urls", raw))
             Toast.makeText(this, "Ссылки скопированы", Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(this, "Ссылки не найдены. Сначала обновите конфиг.", Toast.LENGTH_SHORT).show()
@@ -247,7 +322,8 @@ class MainActivity : AppCompatActivity() {
         webView.loadUrl(url)
         webView.visibility = View.VISIBLE
         webViewButtons.visibility = View.VISIBLE
-        listContainer.visibility = View.GONE
+        wvTopBar.visibility = View.VISIBLE
+        contentArea.visibility = View.GONE
         btnAdd.visibility = View.GONE
         webViewBackCallback.isEnabled = true
     }
@@ -283,6 +359,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                tvWvUrl.text = url.orEmpty()
                 // Фиксируем конфиг на момент загрузки: колбэк может прийти позже,
                 // чем пользователь переключится на другой конфиг
                 val loadedConfig = currentConfig ?: return
@@ -300,6 +377,8 @@ class MainActivity : AppCompatActivity() {
 
         btnDone.setOnClickListener { saveAndCopyPage() }
         btnClose.setOnClickListener { exitWebView() }
+        btnWvTopClose.setOnClickListener { exitWebView() }
+        btnWvRefresh.setOnClickListener { webView.reload() }
     }
 
     private fun saveAndCopyPage() {
@@ -317,7 +396,7 @@ class MainActivity : AppCompatActivity() {
             val fromPage = HtmlParser.unescapeHtml(html ?: "")
             if (HtmlParser.extractVpnUrls(fromPage).isNotEmpty()) {
                 btnDone.isEnabled = true
-                savePageUrls(config, fromPage)
+                lifecycleScope.launch { savePageUrls(config, fromPage) }
             } else {
                 // text/plain-страницы WebView показывает встроенным просмотрщиком:
                 // JS там запрещён, evaluateJavascript возвращает null, DOM пуст.
@@ -338,7 +417,8 @@ class MainActivity : AppCompatActivity() {
             )
             for (target in candidates) {
                 val body = subscriptionFetcher.fetchDirect(target).getOrNull() ?: continue
-                val urls = HtmlParser.extractVpnUrls(body)
+                // Разбор большого файла (до 16 МБ) не должен блокировать UI-поток.
+                val urls = withContext(Dispatchers.Default) { HtmlParser.extractVpnUrls(body) }
                 if (urls.isNotEmpty()) {
                     btnDone.isEnabled = true
                     savePageUrls(config, body)
@@ -352,12 +432,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun savePageUrls(config: ConfigItem, freshContent: String) {
+    private suspend fun savePageUrls(config: ConfigItem, freshContent: String) {
         var content = freshContent
-        var urls = HtmlParser.extractVpnUrls(content)
+        var urls = withContext(Dispatchers.Default) { HtmlParser.extractVpnUrls(content) }
         if (urls.isEmpty()) {
             content = config.rawContent ?: ""
-            urls = HtmlParser.extractVpnUrls(content)
+            urls = withContext(Dispatchers.Default) { HtmlParser.extractVpnUrls(content) }
         }
         if (urls.isEmpty()) {
             Toast.makeText(this, "VPN ссылки не найдены", Toast.LENGTH_SHORT).show()
@@ -371,8 +451,11 @@ class MainActivity : AppCompatActivity() {
         val now = java.util.Date()
         config.lastUpdate = now
         configRepository.saveConfigs(configs)
-        currentConfigView?.findViewById<TextView>(R.id.tvDate)?.text = "Обновлено: ${DateUtils.formatDate(now)}"
-        currentConfigView?.findViewById<TextView>(R.id.tvRelativeTime)?.text = DateUtils.getRelativeTime(now)
+        currentConfigView?.findViewById<TextView>(R.id.tvDate)?.text = DateUtils.formatDate(now)
+        currentConfigView?.findViewById<TextView>(R.id.tvRelativeTime)?.apply {
+            text = DateUtils.getRelativeTime(now)
+            visibility = View.VISIBLE
+        }
         exitWebView()
         Toast.makeText(this, "Извлечено ссылок: ${urls.size}", Toast.LENGTH_SHORT).show()
     }
@@ -381,56 +464,74 @@ class MainActivity : AppCompatActivity() {
         webView.stopLoading()
         webView.visibility = View.GONE
         webViewButtons.visibility = View.GONE
-        listContainer.visibility = View.VISIBLE
+        wvTopBar.visibility = View.GONE
+        tvWvUrl.text = ""
+        contentArea.visibility = View.VISIBLE
         btnAdd.visibility = View.VISIBLE
         webViewBackCallback.isEnabled = false
     }
 
     private fun showEditDialog(config: ConfigItem, parentView: View) {
-        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_edit_config, null)
+        val dialog = Dialog(this, R.style.Theme_Wisp_Dialog)
+        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_form, null)
+        dialog.setContentView(dialogView)
+
+        dialogView.findViewById<TextView>(R.id.tvDialogTitle).text = "Редактировать"
+        dialogView.findViewById<TextView>(R.id.btnConfirm).text = "Сохранить"
         val etName = dialogView.findViewById<EditText>(R.id.editTextName)
         val etUrl = dialogView.findViewById<EditText>(R.id.editTextUrl)
         etName.setText(config.name)
         etUrl.setText(config.url)
-        AlertDialog.Builder(this)
-            .setTitle("Редактировать")
-            .setView(dialogView)
-            .setPositiveButton("Сохранить") { _, _ ->
-                val newName = etName.text.toString().trim()
-                val newUrl = etUrl.text.toString().trim()
-                if (newName.isNotEmpty() && newUrl.isNotEmpty()) {
-                    config.name = newName
-                    config.url = newUrl
-                    parentView.findViewById<TextView>(R.id.tvName).text = newName
-                    configRepository.saveConfigs(configs)
-                    Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
-                } else Toast.makeText(this, "Заполните все поля", Toast.LENGTH_SHORT).show()
+
+        dialogView.findViewById<View>(R.id.btnCancel).setOnClickListener { dialog.dismiss() }
+        dialogView.findViewById<View>(R.id.btnConfirm).setOnClickListener {
+            val newName = etName.text.toString().trim()
+            val newUrl = etUrl.text.toString().trim()
+            if (newName.isEmpty() || newUrl.isEmpty()) {
+                Toast.makeText(this, "Заполните все поля", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
-            .setNegativeButton("Отмена", null)
-            .show()
+            config.name = newName
+            config.url = newUrl
+            parentView.findViewById<TextView>(R.id.tvName).text = newName
+            configRepository.saveConfigs(configs)
+            dialog.dismiss()
+            Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
+        }
+
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.92f).toInt(),
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
     }
 
     private fun showConfigMenu(config: ConfigItem, parentView: View) {
-        val items = arrayOf("Изменить конфиг", "Копировать ссылку конфига", "Удалить")
-        AlertDialog.Builder(this)
-            .setTitle(config.name)
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> showEditDialog(config, parentView)
-                    1 -> {
-                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("config_url", config.url))
-                        Toast.makeText(this, "Ссылка скопирована", Toast.LENGTH_SHORT).show()
-                    }
-                    2 -> {
-                        configs.remove(config)
-                        listContainer.removeView(parentView)
-                        configRepository.saveConfigs(configs)
-                        Toast.makeText(this, "Удалено", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-            .show()
+        val sheet = BottomSheetDialog(this)
+        val sheetView = LayoutInflater.from(this).inflate(R.layout.sheet_config_menu, null)
+        sheetView.findViewById<TextView>(R.id.tvSheetTitle).text = config.name
+
+        sheetView.findViewById<View>(R.id.itemEdit).setOnClickListener {
+            sheet.dismiss()
+            showEditDialog(config, parentView)
+        }
+        sheetView.findViewById<View>(R.id.itemCopy).setOnClickListener {
+            sheet.dismiss()
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("config_url", config.url))
+            Toast.makeText(this, "Ссылка скопирована", Toast.LENGTH_SHORT).show()
+        }
+        sheetView.findViewById<View>(R.id.itemDelete).setOnClickListener {
+            sheet.dismiss()
+            configs.remove(config)
+            listContainer.removeView(parentView)
+            configRepository.saveConfigs(configs)
+            updateEmptyState()
+            Toast.makeText(this, "Удалено", Toast.LENGTH_SHORT).show()
+        }
+
+        sheet.setContentView(sheetView)
+        sheet.show()
     }
 
     private fun loadConfigs() {
@@ -439,6 +540,13 @@ class MainActivity : AppCompatActivity() {
         listContainer.removeAllViews()
         configs.addAll(loaded)
         configs.forEach { renderConfig(it) }
+        updateEmptyState()
+    }
+
+    private fun updateEmptyState() {
+        val empty = configs.isEmpty()
+        emptyState.visibility = if (empty) View.VISIBLE else View.GONE
+        listScroll.visibility = if (empty) View.GONE else View.VISIBLE
     }
 
 
@@ -571,6 +679,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private suspend fun runAutoRefresh() {
+        if (isForeground) {
+            updateManager.checkForUpdate(lifecycleScope) { tag, url, changelog ->
+                showUpdateDialog(tag, url, changelog)
+            }
+        }
+        val interval = configRepository.getAutoRefreshIntervalMs()
+        if (!AutoRefreshPolicy.isDue(
+                configRepository.getLastAutoRefresh(),
+                System.currentTimeMillis(),
+                interval
+            )
+        ) {
+            return
+        }
+        // Сеть проверяем только когда конфиги действительно пора обновлять —
+        // при большом интервале не дёргаем её каждые 15 минут.
         // Обновляем при любом интернете — Wi-Fi или мобильном.
         // Но сначала проверяем ссылкой, что сеть реально работает:
         // «сеть есть» и «интернет доступен» — не одно и то же.
@@ -578,41 +702,49 @@ class MainActivity : AppCompatActivity() {
             Log.d("WispAuto", "skip: probe failed")
             return
         }
-        if (isForeground) {
-            updateManager.checkForUpdate(lifecycleScope) { tag, url, changelog ->
-                showUpdateDialog(tag, url, changelog)
-            }
-        }
-        if (!AutoRefreshPolicy.isDue(configRepository.getLastAutoRefresh(), System.currentTimeMillis())) {
-            return
-        }
         autoRefreshAllConfigs()
         configRepository.setLastAutoRefresh(System.currentTimeMillis())
     }
 
     private suspend fun autoRefreshAllConfigs() {
-        val snapshot = configs.toList()
+        // Порция самых старых (или ещё ни разу не обновлявшихся) источников.
+        val batch = configs
+            .filter { it !== currentConfig }
+            .sortedBy { it.lastUpdate?.time ?: 0L }
+            .take(REFRESH_BATCH)
+
         var updated = 0
-        for (config in snapshot) {
-            if (config === currentConfig) continue
-            val result = subscriptionFetcher.fetchDirect(config.url)
-            result.onSuccess { text ->
-                if (!configs.contains(config)) return@onSuccess
-                val urls = HtmlParser.extractVpnUrls(text)
+        for (chunk in batch.chunked(REFRESH_CONCURRENCY)) {
+            val results = coroutineScope {
+                chunk.map { config ->
+                    async {
+                        val fetched = subscriptionFetcher.fetchDirect(config.url)
+                        // Разбор до 16 МБ текста — только вне UI-потока.
+                        val urls = fetched.getOrNull()?.let { body ->
+                            withContext(Dispatchers.Default) { HtmlParser.extractVpnUrls(body) }
+                        } ?: emptyList()
+                        Triple(config, fetched.exceptionOrNull(), urls)
+                    }
+                }.awaitAll()
+            }
+            for ((config, error, urls) in results) {
+                if (error != null) {
+                    Log.d("WispAuto", "fetch failed: ${config.name}: ${error.message}")
+                    continue
+                }
+                if (configs.none { it === config }) continue
                 if (urls.isNotEmpty()) {
                     config.rawContent = urls.joinToString("\n")
                     config.lastUpdate = java.util.Date()
                     updated++
                 }
-            }.onFailure { e ->
-                Log.d("WispAuto", "fetch failed: ${config.name}: ${e.message}")
             }
         }
         if (updated > 0) {
             configRepository.saveConfigs(configs)
             loadConfigs()
         }
-        Log.d("WispAuto", "updated $updated of ${snapshot.size}")
+        Log.d("WispAuto", "updated $updated of ${batch.size} (batch)")
     }
 
     override fun onUserLeaveHint() {
