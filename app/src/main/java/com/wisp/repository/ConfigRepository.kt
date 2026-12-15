@@ -25,7 +25,20 @@ class ConfigRepository(private val context: Context) {
          * Поднимать при каждом изменении res/raw/default_configs.json, чтобы
          * у уже установленного приложения новые источники добавились сами.
          */
-        private const val DEFAULTS_VERSION = 2
+        private const val DEFAULTS_VERSION = 3
+
+        /** Стандартные URL, которые удалены из набора в версии 3. Удаляются только у пользователя, если он их не менял. */
+        private val REMOVED_DEFAULT_URLS = setOf(
+            "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/vless.txt",
+            "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/reality.txt",
+            "https://raw.githubusercontent.com/yitong2333/proxy-minging/refs/heads/main/v2ray.txt",
+            "https://raw.githubusercontent.com/MrRabbitson/RabbitProxyZ-proxy-list/refs/heads/main/sub.txt",
+            "https://cdn.jsdelivr.net/gh/xiaoji235/airport-free/v2ray.txt",
+            "https://raw.githubusercontent.com/EEvanescence/4Diana/main/AllConfigsSub.txt",
+            "https://raw.githubusercontent.com/kort0881/vpn-vless-configs-russia/main/output/vless.txt",
+            "https://raw.githubusercontent.com/sakha1370/OpenRay/refs/heads/main/output/all_valid_proxies.txt",
+            "https://raw.githubusercontent.com/aneek0/goida-vpn-configs/refs/heads/main/githubmirror/26.txt"
+        )
     }
 
     fun saveConfigs(configs: List<ConfigItem>) {
@@ -135,9 +148,15 @@ class ConfigRepository(private val context: Context) {
 
         val existingUrls = current.mapTo(HashSet()) { it.url }
         val missing = defaults.filter { it.url !in existingUrls }
-        if (missing.isNotEmpty()) saveConfigs(current + missing)
+        val cleaned = current.filter { it.url !in REMOVED_DEFAULT_URLS }
+        if (missing.isNotEmpty() || cleaned.size != current.size) saveConfigs(cleaned + missing)
         prefs.edit().putInt(KEY_DEFAULTS_VERSION, DEFAULTS_VERSION).apply()
-        return missing.isNotEmpty()
+        return missing.isNotEmpty() || cleaned.size != current.size
+    }
+
+    fun hasLegacyRawInPrefs(): Boolean {
+        val count = prefs.getInt("count", 0)
+        return (0 until count).any { i -> prefs.contains("${CONFIG_PREFIX}${i}_raw") }
     }
 
     /** Переносит кэш подписок из старого формата (prefs) в файлы. */

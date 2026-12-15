@@ -24,12 +24,6 @@
     { "name": "WL • Kizyak Beta8", "url": "https://raw.githubusercontent.com/Maskkost93/kizyak-vpn-4.0/main/kizyakbeta8.txt" },
     { "name": "WL • Kizyak RU", "url": "https://raw.githubusercontent.com/Maskkost93/kizyak-vpn-4.0/main/kizyaktestru.txt" },
 
-    { "name": "Kort0881 • VLESS", "url": "https://raw.githubusercontent.com/kort0881/vpn-vless-configs-russia/main/output/vless.txt" },
-    { "name": "OpenRay • All", "url": "https://raw.githubusercontent.com/sakha1370/OpenRay/refs/heads/main/output/all_valid_proxies.txt" },
-    { "name": "Goida • 26", "url": "https://raw.githubusercontent.com/aneek0/goida-vpn-configs/refs/heads/main/githubmirror/26.txt" },
-    { "name": "4Diana • All", "url": "https://raw.githubusercontent.com/EEvanescence/4Diana/main/AllConfigsSub.txt" },
-    { "name": "Proxy Minging", "url": "https://raw.githubusercontent.com/yitong2333/proxy-minging/refs/heads/main/v2ray.txt" },
-    { "name": "Morpheus • Reality", "url": "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/reality.txt" },
     { "name": "V2rayCollector • Mix", "url": "https://raw.githubusercontent.com/MhdiTaheri/V2rayCollector/main/sub/mix" },
     { "name": "Radikal • Verified", "url": "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt" },
     { "name": "MatinGhanbari", "url": "https://raw.githubusercontent.com/MatinGhanbari/v2ray-configs/main/subscriptions/v2ray/super-sub.txt" },
@@ -44,9 +38,6 @@
     { "name": "Mahdibland • Eternity", "url": "https://raw.githubusercontent.com/mahdibland/ShadowsocksAggregator/master/Eternity.txt" },
     { "name": "Ripaojiedian", "url": "https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub" },
     { "name": "NodesRadar", "url": "https://radarhub.top/v2ray.txt" },
-    { "name": "Rabbit • Big", "url": "https://raw.githubusercontent.com/MrRabbitson/RabbitProxyZ-proxy-list/refs/heads/main/sub.txt" },
-    { "name": "Xiaoji235 • Big", "url": "https://cdn.jsdelivr.net/gh/xiaoji235/airport-free/v2ray.txt" },
-    { "name": "Morpheus • VLESS Big", "url": "https://raw.githubusercontent.com/morpheusadam/v2ray-config/main/subs/bundles/vless.txt" },
     { "name": "Au1rxx • Base64", "url": "https://github.com/Au1rxx/free-vpn-subscriptions/raw/main/output/v2ray-base64.txt" }
   ]
 }

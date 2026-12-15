@@ -106,7 +106,7 @@
         android:paddingTop="10dp"
         android:paddingEnd="14dp"
         android:paddingBottom="10dp"
-        android:text="Обнаружена старая версия Wisp — удалите её и пользуйтесь этой"
+        android:text="@string/banner_old_version"
         android:textColor="@color/on_warn"
         android:textSize="11.5sp"
         android:visibility="gone" />

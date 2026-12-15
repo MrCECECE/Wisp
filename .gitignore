@@ -49,6 +49,7 @@ captures/
 *.keystore
 *.p12
 *.bks
+keystore.properties
 
 # Внешние нативные сборки
 .externalNativeBuild

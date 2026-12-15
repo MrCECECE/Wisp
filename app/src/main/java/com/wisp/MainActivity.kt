@@ -4,6 +4,7 @@ import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.net.ConnectivityManager
@@ -75,7 +76,6 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         /** Пакеты предыдущих версий приложения (до переименования пакета) */
-        private val LEGACY_PACKAGES = arrayOf("com.example.wisp", "com.example.wisp.debug")
 
         /**
          * Забирает текст страницы из WebView. Кроме <pre>/<code>/<textarea>
@@ -85,13 +85,9 @@ class MainActivity : AppCompatActivity() {
         private const val EXTRACT_PAGE_JS =
             "(function(){var p=[];document.querySelectorAll('pre,code,textarea').forEach(function(e){p.push(e.value!==undefined?e.value:e.textContent);});if(p.length===0&&document.body){p.push(document.body.innerText);}return p.join('\\n');})()"
 
-        /**
-         * При полусотне источников качать все каждые 15 минут — это десятки
-         * мегабайт трафика. За цикл обновляем порцию самых старых подписок,
-         * поэтому каждая всё равно обновляется, но без перегрузки сети.
-         */
-        private const val REFRESH_BATCH = 6
+        /** Параллельность загрузки, чтобы не забивать сеть и память. */
         private const val REFRESH_CONCURRENCY = 3
+        private const val LATEST_RELEASE_URL = "https://github.com/MrCECECE/Wisp/releases/latest"
     }
 
     private lateinit var updateManager: ForegroundUpdateManager
@@ -219,16 +215,12 @@ class MainActivity : AppCompatActivity() {
      * и debug (com.example.wisp.debug) — у debug-сборок был суффикс .debug
      */
     private fun checkLegacyInstall() {
-        val legacyInstalled = LEGACY_PACKAGES.any { pkg ->
-            try {
-                @Suppress("DEPRECATION")
-                packageManager.getPackageInfo(pkg, 0)
-                true
-            } catch (_: PackageManager.NameNotFoundException) {
-                false
+        if (configRepository.hasLegacyRawInPrefs()) {
+            bannerOldVersion.visibility = View.VISIBLE
+            bannerOldVersion.setOnClickListener {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(LATEST_RELEASE_URL)))
             }
         }
-        if (legacyInstalled) bannerOldVersion.visibility = View.VISIBLE
     }
 
     private fun showAddDialog() {
@@ -693,11 +685,10 @@ class MainActivity : AppCompatActivity() {
         ) {
             return
         }
-        // Сеть проверяем только когда конфиги действительно пора обновлять —
-        // при большом интервале не дёргаем её каждые 15 минут.
-        // Обновляем при любом интернете — Wi-Fi или мобильном.
-        // Но сначала проверяем ссылкой, что сеть реально работает:
-        // «сеть есть» и «интернет доступен» — не одно и то же.
+        if (!isOnUnmeteredNetwork()) {
+            Log.d("WispAuto", "skip: not on wifi")
+            return
+        }
         if (!internetChecker.isAvailable()) {
             Log.d("WispAuto", "skip: probe failed")
             return
@@ -706,12 +697,14 @@ class MainActivity : AppCompatActivity() {
         configRepository.setLastAutoRefresh(System.currentTimeMillis())
     }
 
+    private fun isOnUnmeteredNetwork(): Boolean {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+    }
+
     private suspend fun autoRefreshAllConfigs() {
-        // Порция самых старых (или ещё ни разу не обновлявшихся) источников.
-        val batch = configs
-            .filter { it !== currentConfig }
-            .sortedBy { it.lastUpdate?.time ?: 0L }
-            .take(REFRESH_BATCH)
+        val batch = configs.filter { it !== currentConfig }
 
         var updated = 0
         for (chunk in batch.chunked(REFRESH_CONCURRENCY)) {
@@ -744,7 +737,7 @@ class MainActivity : AppCompatActivity() {
             configRepository.saveConfigs(configs)
             loadConfigs()
         }
-        Log.d("WispAuto", "updated $updated of ${batch.size} (batch)")
+        Log.d("WispAuto", "updated $updated of ${batch.size}")
     }
 
     override fun onUserLeaveHint() {
